@@ -18,3 +18,22 @@ docker container stop server
 
 ## docker remove container
 docker container rm server
+
+## Task - MavenFileExample:
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: maven-build
+spec:
+  resources:
+    inputs:
+    - name: workspace-git
+      targetPath: /
+      type: git
+  steps:
+  - name: build
+    image: maven:3.6.0-jdk-8-slim
+    command:
+    - /usr/bin/mvn
+    args:
+    - install
