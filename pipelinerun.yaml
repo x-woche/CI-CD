@@ -1,0 +1,21 @@
+apiVersion: tekton.dev/v1beta1
+kind: PipelineRun
+metadata:
+  name: qotd-build-and-deploy-run
+spec:
+  pipelineRef:
+    name: qotd-build-and-deploy
+
+  serviceAccountName: pipeline   # wichtig für git-clone und buildah
+
+  params:
+    - name: git-url
+      value: https://gitlab.vkb.local/os1/simple-server.git   # falls privates Repo → Secret notwendig
+
+    - name: IMAGE
+      value: image-registry.openshift-image-registry.svc:5000/source-pvc/qotd:latest
+
+  workspaces:
+    - name: shared-workspace
+      persistentVolumeClaim:
+        claimName: source-pvc   # <-- HIER deinen PVC eintragen
