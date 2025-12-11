@@ -37,3 +37,27 @@ spec:
     - /usr/bin/mvn
     args:
     - install
+	
+## example Task Creation (yaml to apply)
+	apiVersion: tekton.dev/v1
+	kind: Task
+	metadata:
+		name: hello-world-task
+		namespace: my-project
+	spec:
+		steps:
+		  - name: print-message
+			image: registry.access.redhat.com/ubi8/ubi-minimal
+			script: |
+				#!/bin/sh
+				echo "Hello from Tekton on OpenShift!"
+				
+
+	apiVersion: tekton.dev/v1
+	kind: Task
+	metadata
+		name: test
+	spec:
+		steps:
+		  - name: serverTask
+			image: server:Artischocke
