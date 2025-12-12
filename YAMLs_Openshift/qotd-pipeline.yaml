@@ -1,70 +1,72 @@
-apiVersion: tekton.dev/v1beta1
-
-kind: Pipeline 
-
+apiVersion: tekton.dev/v1
+kind: Pipeline
 metadata:
-  name: qotd-build-and-deploy 
+  name: qotd-build-and-deploy
+spec:
+  workspaces:
+    - name: source-pvc
 
-spec: 
-  workspaces: 
-  - name: shared-workspace
+  params:
+    - name: git-url
+      type: string
+      description: url of the git repo for the code of deployment
+      default: https://gitlab.vkb.local/os1/simple-server.git
 
-  params: 
-  - name: git-url
-    type: string
-    description: url of the git repo for the code of deployment
-    default: https://gitlab.vkb.local/os1/simple-server.git
-
-  - name: IMAGE
-    type: string
-    description: image to be built from the code
-    default: image-registry.openshift-image-registry.svc:5000/source-pvc/qotd:latest
-
-  tasks: 
-  - name: fetch-repository
-    taskRef:
-      apiVersion: tekton.dev/v1beta1
-      name: git-clone
-      kind: ClusterTask
-
-    workspaces:
-    - name: output
-      workspace: shared-workspace
-
-    params:
-    - name: url
-      value: $(params.git-url)
-    - name: subdirectory
-      value: ""
-    - name: deleteExisting
-      value: "true"
-
-  - name: build-image 
-    taskRef:
-      apiVersion: tekton.dev/v1beta1
-      name: buildah
-      kind: ClusterTask
-
-    params:
-    - name: TLSVERIFY
-      value: "false"
     - name: IMAGE
-      value: $(params.IMAGE)
+      type: string
+      description: image to be built from the code
+      default: image-registry.openshift-image-registry.svc:5000/source-pvc/qotd:latest
 
-    workspaces:
-    - name: source
-      workspace: shared-workspace
+  tasks:
 
-    runAfter:
-    - fetch-repository
+    # -------------------------
+    # 1) FETCH REPOSITORY
+    # -------------------------
+    - name: fetch-repository
+      taskRef:
+        apiVersion: tekton.dev/v1
+        kind: Task
+        name: git-clone
+      workspaces:
+        - name: output
+          workspace: source-pvc
+      params:
+        - name: url
+          value: $(params.git-url)
+        - name: subdirectory
+          value: ""
+        - name: deleteExisting
+          value: "true"
 
-  - name: apply-manifests 
-    taskRef:
-      name: apply-manifests
+    # -------------------------
+    # 2) BUILD IMAGE
+    # -------------------------
+    - name: build-image
+      taskRef:
+        apiVersion: tekton.dev/v1
+        kind: Task
+        name: buildah
+      params:
+        - name: TLSVERIFY
+          value: "false"
+        - name: IMAGE
+          value: $(params.IMAGE)
+      workspaces:
+        - name: source
+          workspace: source-pvc
+      runAfter:
+        - fetch-repository
 
-    workspaces:
-    - name: source
-      workspace: shared-workspace
-
-    runAfter: 
-    - build-image
+    # -------------------------
+    # 3) APPLY MANIFESTS
+    # -------------------------
+    - name: apply-manifests
+      taskRef:
+        apiVersion: tekton.dev/v1
+        kind: Task
+        name: apply-manifests
+      workspaces:
+        - name: source
+          workspace: source-pvc
+      runAfter:
+        - build-image

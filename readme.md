@@ -30,3 +30,9 @@ oc apply -f workspaceYAML
 
 ## pipelineRun hinzufügen
 oc apply -f pipelineRunYAML
+
+create secret generic git-auth --from-literal=username=os4 --from-literal=password=Haus1234
+secret/git-auth created
+PS C:\Users\User\Documents\CI_CD_Chain_ExWocheDez25\simple-server> oc secrets link builder git-auth
+PS C:\Users\User\Documents\CI_CD_Chain_ExWocheDez25\simple-server> ​​oc secrets link pipeline git-auth --for=mount
+PS C:\Users\User\Documents\CI_CD_Chain_ExWocheDez25\simple-server> oc secrets link pipeline git-auth --for=pull
